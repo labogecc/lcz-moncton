@@ -4,5 +4,5 @@ Page interactive bilingue (FR/EN) du LABOGECC, Université de Moncton : carte de
 
 Bilingual (FR/EN) interactive page by LABOGECC, Université de Moncton: 50 m Local Climate Zone map of Moncton, Dieppe and Riverview, LCZ shares by municipality and an explanation of the 17 zone types.
 
-- Données / Data : LiDAR NB-Moncton 2025 (NRCan), Microsoft Building Footprints, Sentinel-2 (2025-08-08), ESA WorldCover.
+- Données / Data : rues GeoNB (NBRN), LiDAR NB-Moncton 2025 (NRCan), Microsoft Building Footprints, Sentinel-2 (2025-08-08), ESA WorldCover.
 - Typologie / Typology : Stewart & Oke (2012). Illustrations : WUDAPT, Demuzere et al. (2020).

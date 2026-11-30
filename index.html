@@ -871,7 +871,9 @@ const s2=L.imageOverlay('s2_bg.jpg',bounds,{interactive:false,zIndex:1}).addTo(m
 let tileFail=false;const onErr=()=>{if(!tileFail){tileFail=true;const w=document.getElementById('tilewarn');if(w)w.hidden=false}};
 const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,crossOrigin:'anonymous',attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).on('tileerror',onErr);
 const streets=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,crossOrigin:'anonymous',attribution:'Base © Esri, HERE, Garmin, OpenStreetMap contributors'}).on('tileerror',onErr);
-const roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,pane:'overlayPane',zIndex:8,className:'roads',crossOrigin:'anonymous',attribution:'Roads © Esri, HERE, OpenStreetMap contributors'}).on('tileerror',onErr);
+map.createPane('roadsPane').style.zIndex=450;
+const roads=L.geoJSON(null,{renderer:L.canvas({pane:'roadsPane',tolerance:4}),style:{color:'#2b2b2b',weight:.9,opacity:.9},onEachFeature:(f,l)=>{if(f.properties.n)l.bindTooltip(f.properties.n,{sticky:true,direction:'top',opacity:.9})},attribution:'Rues/Roads © GeoNB'});
+let roadData=null;fetch('rues.geojson').then(r=>r.json()).then(g=>{roadData=g;roads.addData(g)}).catch(()=>{});
 const labels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,pane:'markerPane',crossOrigin:'anonymous',attribution:'Labels © Esri, HERE, Garmin, OpenStreetMap contributors'}).on('tileerror',onErr);
 const lcz=L.imageOverlay('lcz.png',bounds,{interactive:false,opacity:.75,zIndex:5}).addTo(map);
 lcz.on('load',()=>{const e=lcz.getElement();if(e)e.style.imageRendering='pixelated'});
@@ -881,7 +883,7 @@ let sealEl,legEl,rdEl;
 const seal=L.control({position:'bottomleft'});seal.onAdd=()=>{sealEl=L.DomUtil.create('div','seal');return sealEl};seal.addTo(map);
 const leg=L.control({position:'topright'});leg.onAdd=()=>{legEl=L.DomUtil.create('div','box leg');L.DomEvent.disableClickPropagation(legEl);L.DomEvent.disableScrollPropagation(legEl);return legEl};leg.addTo(map);
 const rd=L.control({position:'topleft'});rd.onAdd=()=>{rdEl=L.DomUtil.create('div','box read');return rdEl};rd.addTo(map);
-let bg='sat',op=75,showLab=false,showLim=true,showRd=false;
+let bg='sat',op=75,showLab=false,showLim=true,showRd=true;roads.addTo(map);
 const lim=L.geoJSON(null,{style:{color:'#ffffff',weight:3,opacity:1,fill:false,dashArray:'7 5'},interactive:false}).addTo(map);
 const limHalo=L.geoJSON(null,{style:{color:'#0e1b2b',weight:6,opacity:.55,fill:false},interactive:false}).addTo(map);
 function drawStats(){
@@ -904,7 +906,7 @@ function exportView(btn){
     const tiles=(l,a,f)=>{if(withTiles&&map.hasLayer(l))l.getContainer().querySelectorAll('img').forEach(i=>put(i,a,f))};
     if(map.hasLayer(s2))put(s2.getElement(),1);tiles(esri,1);tiles(streets,1);
     x.imageSmoothingEnabled=false;if(map.hasLayer(lcz))put(lcz.getElement(),op/100);x.imageSmoothingEnabled=true;
-    tiles(roads,1,'grayscale(1) brightness(.35) contrast(1.4)');tiles(labels,1);
+    if(showRd&&roadData){const vb=map.getBounds().pad(.05);x.save();x.strokeStyle='rgba(43,43,43,.9)';x.lineWidth=.9;x.lineJoin='round';x.lineCap='round';x.beginPath();roadData.features.forEach(f=>{const g=f.geometry,Ls=g.type==='LineString'?[g.coordinates]:g.coordinates;Ls.forEach(ln=>{if(!ln.some(([lo,la])=>vb.contains([la,lo])))return;ln.forEach(([lo,la],i)=>{const p=map.latLngToContainerPoint([la,lo]);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)})})});x.stroke();x.restore()}tiles(labels,1);
     const path=rs=>{rs.forEach(ring=>{ring.forEach((ll,i)=>{const p=map.latLngToContainerPoint(ll);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)});x.closePath()})};
     if(city!=='all'&&cityF[city]){x.save();x.beginPath();x.rect(0,0,W,H);path(rings(cityF[city]));x.fillStyle='rgba(12,42,74,.6)';x.fill('evenodd');x.restore()}
     if(showLim){Object.values(cityF).forEach(f=>{x.beginPath();path(rings(f));x.lineJoin='round';x.strokeStyle='rgba(14,27,43,.55)';x.lineWidth=6;x.setLineDash([]);x.stroke();x.strokeStyle='#fff';x.lineWidth=3;x.setLineDash([7,5]);x.stroke();x.setLineDash([])});
@@ -922,7 +924,7 @@ function exportView(btn){
     const y0=H/2,m=map.distance(map.containerPointToLatLng([0,y0]),map.containerPointToLatLng([100,y0]))/100,tgt=W/6*m,p10=10**Math.floor(Math.log10(tgt)),len=[1,2,5,10].map(v=>v*p10).filter(v=>v<=tgt).pop(),px=len/m;
     x.fillStyle='rgba(255,255,255,.92)';x.fillRect(12,H-52,px+60,30);x.fillStyle='#111';x.fillRect(22,H-34,px,5);x.font='12px Inter,sans-serif';x.fillText(len>=1000?(len/1000)+' km':len+' m',28+px,H-28);
     // credits
-    const cr='LABOGECC, Université de Moncton · LCZ 50 m · Sentinel-2 2025'+(withTiles&&(map.hasLayer(esri)||map.hasLayer(roads)||map.hasLayer(labels))?' · Esri':'');x.font='11px Inter,sans-serif';const cw=x.measureText(cr).width;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(W-cw-16,H-18,cw+16,18);x.fillStyle='#333';x.fillText(cr,W-cw-8,H-5);
+    const cr='LABOGECC, Université de Moncton · LCZ 50 m · Sentinel-2 2025'+(showRd?' · GeoNB':'')+(withTiles&&(map.hasLayer(esri)||map.hasLayer(streets)||map.hasLayer(labels))?' · Esri':'');x.font='11px Inter,sans-serif';const cw=x.measureText(cr).width;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(W-cw-16,H-18,cw+16,18);x.fillStyle='#333';x.fillText(cr,W-cw-8,H-5);
     return c;
   };
   const save=c=>c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='LCZ_'+(city==='all'?'Grand_Moncton':city)+'_LABOGECC.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)},'image/png');
