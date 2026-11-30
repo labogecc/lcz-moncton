@@ -881,7 +881,7 @@ let sealEl,legEl,rdEl;
 const seal=L.control({position:'bottomleft'});seal.onAdd=()=>{sealEl=L.DomUtil.create('div','seal');return sealEl};seal.addTo(map);
 const leg=L.control({position:'topright'});leg.onAdd=()=>{legEl=L.DomUtil.create('div','box leg');L.DomEvent.disableClickPropagation(legEl);L.DomEvent.disableScrollPropagation(legEl);return legEl};leg.addTo(map);
 const rd=L.control({position:'topleft'});rd.onAdd=()=>{rdEl=L.DomUtil.create('div','box read');return rdEl};rd.addTo(map);
-let bg='sat',op=75,showLab=false,showLim=true,showRd=true;roads.addTo(map);
+let bg='sat',op=75,showLab=false,showLim=true,showRd=false;
 const lim=L.geoJSON(null,{style:{color:'#ffffff',weight:3,opacity:1,fill:false,dashArray:'7 5'},interactive:false}).addTo(map);
 const limHalo=L.geoJSON(null,{style:{color:'#0e1b2b',weight:6,opacity:.55,fill:false},interactive:false}).addTo(map);
 function drawStats(){
