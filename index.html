@@ -805,7 +805,7 @@ footer .wrap>div{flex:1}
 <section class="mapwrap"><div id="map" role="img" data-ia="maplabel"></div><div class="pwrap"><aside class="leg" id="panel"></aside></div></section>
 
 <section class="band sec" style="padding-bottom:0"><div class="wrap dl">
-  <a class="btn" id="dlpng" href="LCZ_Grand_Moncton_LABOGECC.png" download><span aria-hidden="true">↓</span> <b data-i="dlpng"></b></a>
+  <a class="btn" id="dlpng" href="LCZ_Grand_Moncton_FR.png" download><span aria-hidden="true">↓</span> <b data-i="dlpng"></b></a>
   <button class="btn alt" id="dlview2" type="button"><span aria-hidden="true">↓</span> <b data-i="dlview"></b></button>
   <span data-i="dlnote"></span>
 </div></section>
@@ -970,6 +970,7 @@ setBg('sat');
 function render(){
   document.documentElement.lang=lang;
   document.querySelectorAll('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
+  {const d=document.getElementById('dlpng');if(d){d.href=lang==='en'?'LCZ_Greater_Moncton_EN.png':'LCZ_Grand_Moncton_FR.png';}}
   document.getElementById('map').setAttribute('aria-label',t('maplabel'));
   document.getElementById('l-fr').setAttribute('aria-pressed',lang==='fr');document.getElementById('l-en').setAttribute('aria-pressed',lang==='en');
   document.getElementById('kpis').innerHTML=[[Math.round(tot)+' km²',t('k1')],[pc(pct(built)),t('k2')],['50 m',t('k3')]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
