@@ -764,9 +764,12 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;letter-spacing:-.02em;line-heig
 .hb{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) max-content;gap:6px 10px;align-items:center;font-size:14px}
 .hb .t{height:14px;border-radius:2px}
 .hb .v{font-variant-numeric:tabular-nums;color:var(--mute)}
-.split{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px 12px;align-items:center;font-size:14px}
-.split .t{height:22px;border-radius:3px;min-width:3px}
-.split b{font:700 16px Montserrat,sans-serif;font-variant-numeric:tabular-nums}
+.split{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:center}
+.split svg{width:min(190px,45vw);height:auto;flex:none}
+.split ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px;flex:1 1 160px}
+.split li{display:grid;grid-template-columns:16px minmax(0,1fr) max-content;gap:10px;align-items:center}
+.split li i{width:16px;height:16px;border-radius:3px}
+.split b{font:700 17px Montserrat,sans-serif;font-variant-numeric:tabular-nums}
 .embed .top{display:none}
 .embed .sub .bar{margin-bottom:12px}
 .sub .lang{border-color:#ffffffaa}
@@ -912,7 +915,8 @@ function drawStats(){
   document.getElementById('other').textContent=small.length?t('other')(small.map(k=>L_[k]).join(', '),pc(small.reduce((a,k)=>a+P(k),0))):'';
   const bu=codes.filter(k=>k<=10).reduce((a,k)=>a+(st[k]||0),0),wa=st[17]||0,ba=(st[15]||0)+(st[16]||0),ve=tt-bu-wa-ba;
   {const S=[[t('built'),bu,'#d2511c'],[t('nat'),ve,'#2f7d32'],[t('bare'),ba,'#3b3b3b'],[t('water'),wa,'#4a5fd6']],M=Math.max(...S.map(s=>s[1]));
-  document.getElementById('split').innerHTML=S.map(([n,v,c])=>`<span>${n}</span><div class="t" style="width:${100*v/M}%;background:${c}"></div><b>${pc(Math.round(100*v/tt))}</b>`).join('');}
+  let acc=0;const R=60,C=2*Math.PI*R,arcs=S.map(([n,v,c])=>{const f=v/tt,o=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${c}" stroke-width="34" stroke-dasharray="${f*C} ${C}" stroke-dashoffset="${-acc*C}" transform="rotate(-90 80 80)"><title>${n} ${pc(Math.round(100*f))}</title></circle>`;acc+=f;return o}).join('');
+  document.getElementById('split').innerHTML=`<svg viewBox="0 0 160 160" role="img" aria-label="${t('splitt')}">${arcs}<circle r="43" cx="80" cy="80" fill="var(--bg)"/></svg><ul>${S.map(([n,v,c])=>`<li><i style="background:${c}"></i><span>${n}</span><b>${pc(Math.round(100*v/tt))}</b></li>`).join('')}</ul>`;void M;}
 }
 const logoW=new Image();logoW.src='logo-branco.png';
 function exportView(btn){
