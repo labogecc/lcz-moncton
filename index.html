@@ -702,14 +702,18 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;letter-spacing:-.02em;line-heig
 .kpis div{padding:12px 8px 0 0}
 .kpis b{display:block;font:700 clamp(24px,3vw,34px)/1.1 Montserrat,sans-serif;white-space:nowrap}
 .kpis span{font-size:13px;color:#c5d7ea}
-#map{height:min(78svh,740px);min-height:460px;background:var(--plate)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;background:var(--plate)}
+#map{height:min(80svh,760px);min-height:460px;background:var(--plate)}
 .leaflet-container{font:14px/1.4 Inter,sans-serif;background:var(--plate)}
 .box{background:#fffffff2;border-radius:10px;box-shadow:0 1px 4px #0003;color:#0e1b2b}
 .seal{display:flex;gap:10px;align-items:center;max-width:320px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000a}
 .seal img{width:84px;height:84px;filter:drop-shadow(0 1px 3px #000c)}
 .seal b{font:800 16px/1.15 Montserrat,sans-serif;display:block}
 .seal span{font-size:12px;font-weight:600}
-.leg{padding:10px 12px;max-height:calc(min(78svh,740px) - 40px);overflow:auto;width:250px}
+.leg{padding:16px 18px;max-height:min(80svh,760px);overflow:auto;background:#f6f8fa;color:#0e1b2b;border-left:1px solid #d5dde5}
+.leg .seg button{font-size:13px;padding:7px 2px}
+.leg .ck{font-size:14px;padding:3px 4px}
+.leg label{font-size:14px}
 .leg h4{margin:8px 0 6px;font:700 13px Montserrat,sans-serif}
 .leg h4:first-child{margin-top:0}
 .leg .ck{all:unset;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;width:100%;box-sizing:border-box}
@@ -728,6 +732,8 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;letter-spacing:-.02em;line-heig
 .warn{color:#8a5a00!important}
 .roads{filter:grayscale(1) brightness(.35) contrast(1.4)}
 .leg .dlv{all:unset;display:block;text-align:center;margin-top:10px;background:#004a8c;color:#fff;font-weight:600;font-size:13px;padding:7px;border-radius:6px;cursor:pointer}
+.leaflet-container .leaflet-control-attribution{font-size:10px}
+.leaflet-bottom.leaflet-left .seal{margin-bottom:26px}
 .cityl{font:800 15px Montserrat,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;transform:translate(-50%,-50%)}
 .read{padding:4px 10px;font-size:13px;min-height:26px;border-radius:6px}
 .sec h2{font-size:clamp(24px,3vw,34px);font-weight:700;max-width:30ch}
@@ -781,7 +787,8 @@ footer img{width:56px;flex:none}
 .lede{max-width:none}
 .sub p{max-width:none}
 footer .wrap>div{flex:1}
-@media(max-width:760px){.top .in{width:min(100%,520px)}.top{background-position:center;box-shadow:inset 0 0 0 999px #00264d66}.sub .wrap,.two,.intro{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr);gap:6px}.seal img{width:56px;height:56px}.seal{max-width:200px}.seal span{display:none}.leg{width:190px;max-height:300px}}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}.leg{border-left:0;border-top:1px solid #d5dde5;max-height:none}#map{height:70svh;min-height:380px}}
+@media(max-width:760px){.top .in{width:min(100%,520px)}.top{background-position:center;box-shadow:inset 0 0 0 999px #00264d66}.sub .wrap,.two,.intro{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr);gap:6px}.seal img{width:56px;height:56px}.seal{max-width:200px}.seal span{display:none}}
 </style>
 
 <header class="band top"><div class="in">
@@ -793,7 +800,7 @@ footer .wrap>div{flex:1}
   <div class="kpis" id="kpis"></div>
 </div></section>
 
-<section><div id="map" role="img" data-ia="maplabel"></div></section>
+<section class="mapwrap"><div id="map" role="img" data-ia="maplabel"></div><aside class="leg" id="panel"></aside></section>
 
 <section class="band sec" style="padding-bottom:0"><div class="wrap dl">
   <a class="btn" id="dlpng" href="LCZ_Grand_Moncton_LABOGECC.png" download><span aria-hidden="true">↓</span> <b data-i="dlpng"></b></a>
@@ -866,7 +873,9 @@ const pc=v=>lang==='fr'?nf(v)+' %':nf(v)+'%';
 // map
 const map=L.map('map',{zoomSnap:.25,scrollWheelZoom:false});
 const bounds=L.latLngBounds(D.bounds);
-map.fitBounds(bounds,{padding:[10,10]});map.setMaxBounds(bounds.pad(.6));map.setMinZoom(map.getZoom()-1);
+const cover=()=>Math.ceil(map.getBoundsZoom(bounds,true)*4)/4;
+map.setMaxBounds(bounds);map.options.maxBoundsViscosity=1;map.setMinZoom(cover());map.setView(bounds.getCenter(),cover());
+new ResizeObserver(()=>{map.invalidateSize();const z=cover();map.setMinZoom(z);if(map.getZoom()<z)map.setView(map.getCenter(),z)}).observe(document.getElementById('map'));
 const s2=L.imageOverlay('s2_bg.jpg',bounds,{interactive:false,zIndex:1}).addTo(map);
 let tileFail=false;const onErr=()=>{if(!tileFail){tileFail=true;const w=document.getElementById('tilewarn');if(w)w.hidden=false}};
 const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,crossOrigin:'anonymous',attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).on('tileerror',onErr);
@@ -881,7 +890,7 @@ map.attributionControl.setPrefix('LCZ 50 m © LABOGECC 2026 · Sentinel-2 (ESA C
 L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
 let sealEl,legEl,rdEl;
 const seal=L.control({position:'bottomleft'});seal.onAdd=()=>{sealEl=L.DomUtil.create('div','seal');return sealEl};seal.addTo(map);
-const leg=L.control({position:'topright'});leg.onAdd=()=>{legEl=L.DomUtil.create('div','box leg');L.DomEvent.disableClickPropagation(legEl);L.DomEvent.disableScrollPropagation(legEl);return legEl};leg.addTo(map);
+legEl=document.getElementById('panel');
 const rd=L.control({position:'topleft'});rd.onAdd=()=>{rdEl=L.DomUtil.create('div','box read');return rdEl};rd.addTo(map);
 let bg='sat',op=75,showLab=false,showLim=true,showRd=true;roads.addTo(map);
 const lim=L.geoJSON(null,{style:{color:'#ffffff',weight:3,opacity:1,fill:false,dashArray:'7 5'},interactive:false}).addTo(map);
@@ -932,7 +941,7 @@ function exportView(btn){
 }
 const cityF={};let city='all',mask=null;
 function rings(f){const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.coordinates;return P.map(p=>p[0].map(([x,y])=>[y,x]))}
-function pickCity(c,scroll){city=c;if(mask){map.removeLayer(mask);mask=null}if(c==='all'){map.flyToBounds(bounds,{padding:[10,10],duration:.8})}else if(cityF[c]){const w=[[-89,-179],[-89,179],[89,179],[89,-179]];mask=L.polygon([w,...rings(cityF[c])],{stroke:false,fillColor:'#0c2a4a',fillOpacity:.6,interactive:false}).addTo(map);map.flyToBounds(L.geoJSON(cityF[c]).getBounds(),{padding:[20,20],duration:.8})}renderLeg();drawStats();if(scroll)document.getElementById('map').scrollIntoView({behavior:'smooth',block:'start'})}
+function pickCity(c,scroll){city=c;if(mask){map.removeLayer(mask);mask=null}if(c==='all'){map.flyTo(bounds.getCenter(),cover(),{duration:.8})}else if(cityF[c]){const w=[[-89,-179],[-89,179],[89,179],[89,-179]];mask=L.polygon([w,...rings(cityF[c])],{stroke:false,fillColor:'#0c2a4a',fillOpacity:.6,interactive:false}).addTo(map);map.flyToBounds(L.geoJSON(cityF[c]).getBounds(),{padding:[20,20],duration:.8})}renderLeg();drawStats();if(scroll)document.getElementById('map').scrollIntoView({behavior:'smooth',block:'start'})}
 fetch('limites.geojson').then(r=>r.json()).then(g=>{limHalo.addData(g);lim.addData(g);limHalo.bringToFront();lim.bringToFront();g.features.forEach(f=>{cityF[f.properties.COMM_NAME]=f;const c=L.geoJSON(f).getBounds().getCenter();L.marker(c,{icon:L.divIcon({className:'cityl',html:f.properties.COMM_NAME,iconSize:null}),interactive:false}).addTo(cityL)})}).catch(()=>{});
 const cityL=L.layerGroup().addTo(map);const off=new Set();
 function setBg(v){bg=v;[s2,esri,streets].forEach(l=>map.hasLayer(l)&&map.removeLayer(l));if(v==='sat'){s2.addTo(map);esri.addTo(map);esri.setZIndex(2)}if(v==='str')streets.addTo(map);renderLeg()}
