@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<title>LCZ du Grand Moncton</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work-public: a lab's outreach page, calm and exact
+   IDEA a printed climate atlas plate: the map is the plate, legend and logo printed on it
+   PICTURE the 50 m LCZ map over a satellite image, full width, legend, scale and LABOGECC seal inside
+   COLOUR white ground, LABOGECC navy #004a8c ink-field, WUDAPT class colours as the only other hues
+   TYPE Montserrat (close to the logo lettering) + Inter
+   LAYOUT navy title band, then map plate full width; below: downloads, proportions, class cards; phone stacks */
+/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#0e1b2b,#e8eef5);--mute:light-dark(#566578,#9fb0c2);--rule:light-dark(#dfe5ec,#243447);--navy:#004a8c;--navy2:light-dark(#004a8c,#7fb2e5);--card:light-dark(#f4f7fa,#122233);--plate:#0c2a4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+.top{background:#00305e url(banner.jpg) center/cover no-repeat;color:#fff;min-height:clamp(230px,25vw,520px);display:grid;place-items:center;text-align:center;padding-block:28px}
+.top .in{width:min(44vw,640px)}
+.top .bar{justify-content:center}
+.top h1{font-size:clamp(28px,3.6vw,52px);font-weight:800;text-shadow:0 2px 12px #001a36}
+.sub{background:var(--navy);color:#fff;padding-block:22px}
+.sub .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:center}
+.sub p{margin:0;max-width:62ch;color:#d6e4f3}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.draft{background:#ffd86b;color:#3a2a00;font-size:13px;font-weight:600;padding:3px 10px;border-radius:4px}
+.lang{display:inline-flex;border:1px solid #ffffff88;border-radius:6px;overflow:hidden}
+.lang button{all:unset;cursor:pointer;padding:4px 12px;font:600 13px Inter,sans-serif;color:#fff}
+.lang button[aria-pressed=true]{background:#fff;color:var(--navy)}
+.lang button:focus-visible{outline:2px solid #ffd86b}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #ffffff44}
+.kpis div{padding:12px 8px 0 0}
+.kpis b{display:block;font:700 clamp(24px,3vw,34px)/1.1 Montserrat,sans-serif;white-space:nowrap}
+.kpis span{font-size:13px;color:#c5d7ea}
+#map{height:min(78svh,740px);min-height:460px;background:var(--plate)}
+.leaflet-container{font:14px/1.4 Inter,sans-serif;background:var(--plate)}
+.box{background:#fffffff2;border-radius:10px;box-shadow:0 1px 4px #0003;color:#0e1b2b}
+.seal{display:flex;gap:10px;align-items:center;max-width:320px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000a}
+.seal img{width:84px;height:84px;filter:drop-shadow(0 1px 3px #000c)}
+.seal b{font:800 16px/1.15 Montserrat,sans-serif;display:block}
+.seal span{font-size:12px;font-weight:600}
+.leg{padding:10px 12px;max-height:calc(min(78svh,740px) - 40px);overflow:auto;width:250px}
+.leg h4{margin:8px 0 6px;font:700 13px Montserrat,sans-serif}
+.leg h4:first-child{margin-top:0}
+.leg .ck{all:unset;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;width:100%;box-sizing:border-box}
+.leg .ck:hover{background:#e9eef4}
+.leg .ck.off{opacity:.35}
+.leg i{width:16px;height:12px;border:1px solid #0003;flex:none}
+.leg small{display:block;margin-top:4px;color:#566;font-size:12px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #b9c5d2;border-radius:6px;overflow:hidden}
+.seg button{all:unset;text-align:center;cursor:pointer;font-size:12px;padding:5px 2px}
+.seg4{grid-template-columns:repeat(4,auto)}
+.row[data-city]{cursor:pointer}
+.row[data-city]:hover .nm b{text-decoration:underline}
+.seg button[aria-pressed=true]{background:#004a8c;color:#fff}
+.leg label{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px}
+.leg input[type=range]{width:100%;accent-color:#004a8c}
+.warn{color:#8a5a00!important}
+.cityl{font:800 15px Montserrat,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;transform:translate(-50%,-50%)}
+.read{padding:4px 10px;font-size:13px;min-height:26px;border-radius:6px}
+.sec h2{font-size:clamp(24px,3vw,34px);font-weight:700;max-width:30ch}
+.lede{color:var(--mute);max-width:68ch;margin:10px 0 24px}
+.dl{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;gap:8px;align-items:center;background:var(--navy);color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:6px;font-size:15px}
+.btn.alt{background:transparent;color:var(--navy2);border:1.5px solid var(--navy2)}
+.btn:hover{filter:brightness(1.12)}
+.dl span{font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:18px}
+.tabs{display:inline-grid;grid-template-columns:repeat(4,auto);margin-bottom:8px}
+.tabs button{padding:8px 14px;font-size:14px;font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:0 0 18px}
+.key span{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.key i{width:14px;height:14px;border-radius:2px;border:1px solid #0002}
+.key b{color:var(--ink)}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.row .nm b{display:block;font:700 16px Montserrat,sans-serif}
+.row .nm span{font-size:13px;color:var(--mute)}
+.stack{display:flex;height:44px;border-radius:4px;overflow:hidden;background:var(--card)}
+.stack div{height:100%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;overflow:hidden;white-space:nowrap}
+.pend{border:1.5px dashed var(--rule);background:transparent;align-items:center;justify-content:center;color:var(--mute);font-size:13px;display:flex}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;margin-top:24px}
+.hb{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) max-content;gap:6px 10px;align-items:center;font-size:14px}
+.hb .t{height:14px;border-radius:2px}
+.hb .v{font-variant-numeric:tabular-nums;color:var(--mute)}
+.split{display:flex;height:120px;gap:3px}
+.split div{border-radius:4px;padding:10px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px}
+.split b{font:700 24px Montserrat,sans-serif}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:22px}
+.card{background:var(--card);border-radius:8px;overflow:hidden;border:1px solid var(--rule)}
+.card.abs{opacity:.5}
+.card img{width:100%;aspect-ratio:260/192;object-fit:cover;display:block}
+.card .in{padding:10px 14px 14px}
+.card h3{font-size:16px;margin:0 0 2px}
+.card p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.card .pc{font-size:13px;font-weight:600;color:var(--navy2);margin-top:6px}
+.credit{font-size:13px;color:var(--mute);margin-top:14px}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.intro p{margin:0 0 12px}
+.why{background:var(--bg);border-radius:8px;padding:18px 20px}
+.why h3{font-size:18px;margin-bottom:8px}
+footer{border-top:1px solid var(--rule);font-size:13px;color:var(--mute)}
+footer .wrap{display:flex;gap:16px;align-items:center}
+footer img{width:56px;flex:none}
+.kpis{border-top:0}.kpis div{padding-top:0}
+@media(max-width:760px){.top .in{width:min(100%,520px)}.top{background-position:center;box-shadow:inset 0 0 0 999px #00264d66}.sub .wrap,.two,.intro{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr);gap:6px}.seal img{width:56px;height:56px}.seal{max-width:200px}.seal span{display:none}.leg{width:190px;max-height:300px}}
+</style>
+
+<header class="band top"><div class="in">
+    <div class="bar"><span class="lang" role="group" aria-label="Langue / Language"><button id="l-fr" aria-pressed="true">FR</button><button id="l-en" aria-pressed="false">EN</button></span></div>
+    <h1 data-i="h1"></h1>
+</div></header>
+<section class="band sub"><div class="wrap">
+  <p data-i="intro"></p>
+  <div class="kpis" id="kpis"></div>
+</div></section>
+
+<section><div id="map" role="img" data-ia="maplabel"></div></section>
+
+<section class="band sec" style="padding-bottom:0"><div class="wrap dl">
+  <a class="btn" id="dlpng" href="LCZ_Grand_Moncton_LABOGECC.png" download><span aria-hidden="true">↓</span> <b data-i="dlpng"></b></a>
+  <span data-i="dlnote"></span>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2 id="propTitle"></h2>
+  <p class="lede" data-i="proplede"></p>
+  <div class="tabs seg" id="tabs" role="group"></div>
+  <div class="two">
+    <div><h3 style="font-size:18px;margin-bottom:12px" id="hbt"></h3><div class="hb" id="hb"></div><p class="note" id="other"></p></div>
+    <div><h3 style="font-size:18px;margin-bottom:12px" data-i="splitt"></h3><div class="split" id="split"></div><p class="note" data-i="splitnote"></p></div>
+  </div>
+</div></section>
+
+<section class="band sec" style="background:var(--card)"><div class="wrap intro">
+  <div>
+    <h2 data-i="whath"></h2>
+    <p class="lede" style="margin-bottom:12px" data-i="what1"></p>
+    <p data-i="what2"></p>
+    <p data-i="what3"></p>
+  </div>
+  <div class="why">
+    <h3 data-i="whyh"></h3>
+    <p data-i="why1"></p>
+    <p data-i="why2"></p>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2 data-i="cardsh"></h2>
+  <p class="lede" data-i="cardslede"></p>
+  <div class="cards" id="cards"></div>
+  <p class="credit" data-i="credit"></p>
+</div></section>
+
+<section class="band sec" style="padding-top:0"><div class="wrap">
+  <h3 style="font-size:18px;margin-bottom:8px" data-i="methh"></h3>
+  <p class="lede" style="margin:0" data-i="meth"></p>
+</div></section>
+
+<footer class="band"><div class="wrap"><img src="logo.png" alt="LABOGECC"><div data-i="foot"></div></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const D={"stats": {"2": 0.17, "3": 0.03, "4": 0.008, "5": 1.502, "6": 34.035, "8": 12.544, "9": 11.355, "11": 115.868, "12": 29.105, "13": 2.1, "14": 26.167, "15": 4.898, "16": 0.18, "17": 8.178}, "cities": {"Moncton": {"2": 0.17, "3": 0.028, "4": 0.008, "5": 1.012, "6": 21.608, "8": 9.43, "9": 5.595, "11": 70.678, "12": 17.572, "13": 1.005, "14": 12.933, "15": 3.035, "16": 0.155, "17": 3.685}, "Dieppe": {"3": 0.002, "5": 0.372, "6": 7.402, "8": 2.302, "9": 3.06, "11": 23.852, "12": 7.373, "13": 0.75, "14": 8.012, "15": 1.418, "16": 0.005, "17": 2.015}, "Riverview": {"5": 0.118, "6": 5.025, "8": 0.812, "9": 2.7, "11": 21.338, "12": 4.16, "13": 0.345, "14": 5.222, "15": 0.445, "16": 0.02, "17": 2.478}}, "bounds": [[46.01040040718603, -64.94991095112196], [46.18497340931885, -64.60024172677845]]};
+const C={1:[140,0,0],2:[209,0,0],3:[255,0,0],4:[191,77,0],5:[255,102,0],6:[255,153,85],7:[250,238,5],8:[188,188,188],9:[255,204,170],10:[85,85,85],11:[0,106,0],12:[0,170,0],13:[100,133,37],14:[185,219,121],15:[0,0,0],16:[251,247,174],17:[106,106,255]};
+const L_={1:'1',2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'10',11:'A',12:'B',13:'C',14:'D',15:'E',16:'F',17:'G'};
+const N={fr:{1:'Compact, grande hauteur',2:'Compact, moyenne hauteur',3:'Compact, faible hauteur',4:'Ouvert, grande hauteur',5:'Ouvert, moyenne hauteur',6:'Ouvert, faible hauteur',7:'Faible hauteur, matériaux légers',8:'Grands bâtiments bas',9:'Bâti épars',10:'Industrie lourde',11:'Arbres denses',12:'Arbres épars',13:'Buissons et arbustes',14:'Végétation basse',15:'Roche nue ou surface pavée',16:'Sol nu ou sable',17:'Eau'},
+en:{1:'Compact high-rise',2:'Compact midrise',3:'Compact low-rise',4:'Open high-rise',5:'Open midrise',6:'Open low-rise',7:'Lightweight low-rise',8:'Large low-rise',9:'Sparsely built',10:'Heavy industry',11:'Dense trees',12:'Scattered trees',13:'Bush, scrub',14:'Low plants',15:'Bare rock or paved',16:'Bare soil or sand',17:'Water'}};
+const T={fr:{1:'Tours serrées, peu ou pas d\'arbres, sol presque entièrement couvert.',2:'Immeubles de 3 à 9 étages accolés, rues étroites. Typique d\'un centre-ville ancien.',3:'Maisons ou commerces de 1 à 3 étages collés les uns aux autres.',4:'Tours espacées, avec pelouses et arbres entre elles.',5:'Immeubles de 3 à 9 étages espacés, avec de la végétation.',6:'Maisons de 1 à 3 étages espacées, avec jardins et arbres. Le quartier résidentiel typique.',7:'Constructions basses et légères très serrées (rare en Amérique du Nord).',8:'Grands bâtiments plats : centres commerciaux, entrepôts, usines, avec de vastes stationnements.',9:'Quelques bâtiments dispersés dans un paysage naturel.',10:'Installations industrielles lourdes, cheminées, réservoirs.',11:'Forêt dense de feuillus ou de conifères.',12:'Arbres dispersés : parcs, vergers, forêt claire.',13:'Arbustes et broussailles, souvent en friche.',14:'Gazon, champs, cultures, prairies.',15:'Grandes surfaces pavées ou rocheuses sans bâtiment. À Moncton : les pistes de l\'aéroport, les grands stationnements et les carrières.',16:'Sol nu, sable, terrains en chantier.',17:'Rivières, lacs, marais ouverts.'},
+en:{1:'Tall buildings packed together, few or no trees, ground almost fully covered.',2:'Attached 3 to 9 storey buildings on narrow streets. Typical of an older downtown.',3:'Attached 1 to 3 storey houses or shops.',4:'Tall buildings spaced apart, with lawns and trees between them.',5:'3 to 9 storey buildings spaced apart, with vegetation.',6:'Detached 1 to 3 storey houses with yards and trees. The typical residential neighbourhood.',7:'Densely packed light single-storey buildings (rare in North America).',8:'Large flat buildings such as malls, warehouses and plants, with wide parking lots.',9:'A few buildings scattered in a natural setting.',10:'Heavy industrial structures, stacks and tanks.',11:'Dense deciduous or coniferous forest.',12:'Scattered trees: parks, orchards, open woodland.',13:'Shrubs and bushes, often abandoned land.',14:'Lawns, fields, crops, grassland.',15:'Large paved or rocky surfaces without buildings. In Moncton: the airport runways, large parking lots and quarries.',16:'Bare soil, sand, construction sites.',17:'Rivers, lakes, open marshes.'}};
+const I={fr:{draft:'Brouillon pour discussion',h1:'Les zones climatiques locales du Grand Moncton',intro:'Chaque quartier crée son propre climat. Cette carte classe le territoire en zones qui se réchauffent et se refroidissent différemment, selon la hauteur des bâtiments, la part de surfaces pavées et la végétation.',maplabel:'Carte des zones climatiques locales du Grand Moncton',k1:'Moncton, Dieppe et Riverview',k2:'de surface bâtie',k3:'taille des cellules',dlpng:'Carte en image (PNG)',dltif:'Données SIG (GeoTIFF)',dlnote:'Libre d\'utilisation avec mention : LABOGECC, Université de Moncton.',prop:(a,b)=>`Les arbres denses (zone A) couvrent ${a} % des trois municipalités, les zones bâties ${b} %`,proplede:'Part de chaque zone à l\'intérieur des limites municipales (Statistique Canada). Choisissez une ville : la carte se centre aussi sur elle.',gm:'Grand Moncton',gms:'trois municipalités',soon:'à venir',pend:'en attente des limites municipales',hbt:'Part de chaque zone',other:(l,p)=>`Autres zones, moins de 1 % chacune (${l}) : ${p} au total.`,splitt:'Bâti, végétation et eau',built:'Bâti',nat:'Végétation',bare:'Pavé et sol nu',water:'Eau',splitnote:'« Bâti » regroupe les zones 1 à 10, « végétation » les zones A à D, « pavé et sol nu » les zones E et F. Les trois municipalités gardent de grands boisés en périphérie, d\'où la forte part de la zone A.',whath:'Qu\'est-ce qu\'une zone climatique locale ?',what1:'Les zones climatiques locales (LCZ, de l\'anglais Local Climate Zones) sont un système international proposé par Stewart et Oke en 2012.',what2:'Elles découpent une ville et sa campagne en 17 types de paysage, chacun s\'étendant sur quelques centaines de mètres. Dix types sont bâtis (numérotés 1 à 10) et sept décrivent la couverture du sol sans bâtiments (lettres A à G) : forêt, gazon, eau, mais aussi surfaces pavées.',what3:'Deux zones du même type ont, par temps calme et clair, des températures semblables, qu\'elles soient à Moncton, à Montréal ou à Tokyo. C\'est ce qui permet de comparer les villes entre elles.',whyh:'Pourquoi c\'est utile',why1:'Les zones bâties et compactes gardent la chaleur du jour et restent plus chaudes la nuit : c\'est l\'îlot de chaleur urbain. Les zones boisées et l\'eau rafraîchissent l\'air.',why2:'Le LABOGECC compare ces zones avec les mesures de son réseau de stations météorologiques pour savoir où il fait le plus chaud à Moncton, Dieppe et Riverview, et pour guider le verdissement et l\'adaptation aux vagues de chaleur.',cardsh:'Les 17 types de zones',cardslede:'Les cartes estompées correspondent aux types absents des trois municipalités.',credit:'Illustrations : WUDAPT, Demuzere et al. (2020), Scientific Data 7:264, doi:10.1038/s41597-020-00605-z.',absent:'absente',lt:'moins de 0,1',ofgm:' % des trois municipalités',methh:'Comment la carte a été produite',meth:'Cellules de 50 m calculées à partir du LiDAR de Moncton 2025 (RNCan), des empreintes de bâtiments de Microsoft, d\'une image Sentinel-2 du 8 août 2025 et d\'ESA WorldCover. Pour chaque cellule, on mesure la part du sol couverte par les bâtiments, les surfaces pavées, les arbres et l\'eau, ainsi que la hauteur des bâtiments, puis on applique les règles de Stewart et Oke (2012), adaptées aux quartiers résidentiels très boisés de la région. Les types 7 et 10 ne sont pas détectables avec ces données.',foot:'LABOGECC, Laboratoire de géographie environnementale et changements climatiques, Université de Moncton. Référence : Stewart, I. D. et Oke, T. R. (2012). Local Climate Zones for urban temperature studies. Bulletin of the American Meteorological Society, 93(12), 1879–1900.',seal:'Zones climatiques locales',seals:'Grand Moncton · cellules de 50 m',bg:'Fond de carte',sat:'Satellite',str:'Plan',none:'Aucun',op:'Opacité des zones',lab:'Noms des rues et lieux',lim:'Limites municipales',roads:'Rues (par-dessus les zones)',zones:'Zones (LCZ)',city:'Municipalité',all:'Toutes',clickrow:'Cliquez sur une ville pour la voir sur la carte.',hide:'Cliquez pour masquer une zone',hover:'Survolez la carte',out:'Hors de la zone cartographiée',tileerr:'Couche en ligne indisponible dans cet aperçu. Elle s\'affichera sur le site publié.'},
+en:{draft:'Draft for discussion',h1:'Local Climate Zones of Greater Moncton',intro:'Every neighbourhood makes its own climate. This map divides the area into zones that warm up and cool down differently, depending on building height, paved surfaces and vegetation.',maplabel:'Map of the Local Climate Zones of Greater Moncton',k1:'Moncton, Dieppe and Riverview',k2:'built-up surface',k3:'cell size',dlpng:'Map image (PNG)',dltif:'GIS data (GeoTIFF)',dlnote:'Free to use with credit: LABOGECC, Université de Moncton.',prop:(a,b)=>`Dense trees (zone A) cover ${a}% of the three municipalities, built-up zones ${b}%`,proplede:'Share of each zone within the municipal boundaries (Statistics Canada). Pick a city: the map also zooms to it.',gm:'Greater Moncton',gms:'three municipalities',soon:'coming soon',pend:'waiting for municipal boundaries',hbt:'Share of each zone',other:(l,p)=>`Other zones, under 1% each (${l}): ${p} in total.`,splitt:'Built-up, vegetation and water',built:'Built-up',nat:'Vegetation',bare:'Paved and bare soil',water:'Water',splitnote:'"Built-up" groups zones 1 to 10, "vegetation" zones A to D, "paved and bare soil" zones E and F. The three municipalities keep large woodlands on their outskirts, hence the large share of zone A.',whath:'What is a Local Climate Zone?',what1:'Local Climate Zones (LCZ) are an international classification proposed by Stewart and Oke in 2012.',what2:'They divide a city and its surroundings into 17 landscape types, each a few hundred metres across. Ten types are built (numbered 1 to 10) and seven describe land cover without buildings (letters A to G): forest, grass, water, but also paved surfaces.',what3:'On calm, clear days, two zones of the same type have similar temperatures, whether they are in Moncton, Montréal or Tokyo. That is what makes cities comparable.',whyh:'Why it matters',why1:'Compact built-up zones store the day\'s heat and stay warmer at night: this is the urban heat island. Wooded areas and water cool the air.',why2:'LABOGECC compares these zones with measurements from its weather station network to find where it is warmest in Moncton, Dieppe and Riverview, and to guide greening and adaptation to heat waves.',cardsh:'The 17 zone types',cardslede:'Faded cards are types not found in the three municipalities.',credit:'Illustrations: WUDAPT, Demuzere et al. (2020), Scientific Data 7:264, doi:10.1038/s41597-020-00605-z.',absent:'not present',lt:'less than 0.1',ofgm:'% of the three municipalities',methh:'How the map was made',meth:'50 m cells computed from the 2025 Moncton LiDAR survey (NRCan), Microsoft building footprints, a Sentinel-2 image from 8 August 2025 and ESA WorldCover. For each cell we measure the share of ground covered by buildings, paved surfaces, trees and water, and the building height, then apply the Stewart and Oke (2012) rules, adapted to the region\'s heavily treed residential areas. Types 7 and 10 cannot be detected with these data.',foot:'LABOGECC, Laboratoire de géographie environnementale et changements climatiques, Université de Moncton. Reference: Stewart, I. D. and Oke, T. R. (2012). Local Climate Zones for urban temperature studies. Bulletin of the American Meteorological Society, 93(12), 1879–1900.',seal:'Local Climate Zones',seals:'Greater Moncton · 50 m cells',bg:'Background',sat:'Satellite',str:'Map',none:'None',op:'Zone opacity',lab:'Street and place names',lim:'Municipal boundaries',roads:'Streets (on top of zones)',zones:'Zones (LCZ)',hide:'Click to hide a zone',city:'Municipality',all:'All',clickrow:'Click a city to see it on the map.',hover:'Hover over the map',out:'Outside the mapped area',tileerr:'Online layer unavailable in this preview. It will show on the published site.'}};
+let lang='fr';try{const s=localStorage.getItem('lcz-lang');if(s==='en'||s==='fr')lang=s}catch(e){}
+if(location.hash==='#en')lang='en';if(location.hash==='#fr')lang='fr';
+const t=k=>I[lang][k];
+const rgb=k=>`rgb(${C[k]})`;
+const lum=k=>{const[r,g,b]=C[k];return .299*r+.587*g+.114*b};
+const tot=Object.values(D.stats).reduce((a,b)=>a+b,0);
+const codes=Object.keys(D.stats).map(Number).sort((a,b)=>a-b);
+const built=codes.filter(k=>k<=10).reduce((s,k)=>s+D.stats[k],0);
+const water=D.stats[17]||0,bare=(D.stats[15]||0)+(D.stats[16]||0),nat=tot-built-water-bare;
+const pct=v=>100*v/tot;
+const nf=(v,d=1)=>v.toLocaleString(lang==='fr'?'fr-CA':'en-CA',{maximumFractionDigits:d});
+const pc=v=>lang==='fr'?nf(v)+' %':nf(v)+'%';
+// map
+const map=L.map('map',{zoomSnap:.25,scrollWheelZoom:false});
+const bounds=L.latLngBounds(D.bounds);
+map.fitBounds(bounds,{padding:[10,10]});map.setMaxBounds(bounds.pad(.6));map.setMinZoom(map.getZoom()-1);
+const s2=L.imageOverlay('s2_bg.jpg',bounds,{interactive:false,zIndex:1}).addTo(map);
+let tileFail=false;const onErr=()=>{if(!tileFail){tileFail=true;const w=document.getElementById('tilewarn');if(w)w.hidden=false}};
+const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).on('tileerror',onErr);
+const streets=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).on('tileerror',onErr);
+const roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,pane:'overlayPane',zIndex:8,attribution:'Roads © Esri, HERE, OpenStreetMap contributors'}).on('tileerror',onErr);
+const labels=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abcd',pane:'markerPane',attribution:'© OpenStreetMap contributors © CARTO'}).on('tileerror',onErr);
+const lcz=L.imageOverlay('lcz.png',bounds,{interactive:false,opacity:.75,zIndex:5}).addTo(map);
+lcz.on('load',()=>{const e=lcz.getElement();if(e)e.style.imageRendering='pixelated'});
+map.attributionControl.setPrefix('LCZ 50 m © LABOGECC 2026 · Sentinel-2 (ESA Copernicus, 2025-08-08)');
+L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+let sealEl,legEl,rdEl;
+const seal=L.control({position:'bottomleft'});seal.onAdd=()=>{sealEl=L.DomUtil.create('div','seal');return sealEl};seal.addTo(map);
+const leg=L.control({position:'topright'});leg.onAdd=()=>{legEl=L.DomUtil.create('div','box leg');L.DomEvent.disableClickPropagation(legEl);L.DomEvent.disableScrollPropagation(legEl);return legEl};leg.addTo(map);
+const rd=L.control({position:'topleft'});rd.onAdd=()=>{rdEl=L.DomUtil.create('div','box read');return rdEl};rd.addTo(map);
+let bg='sat',op=75,showLab=false,showLim=true,showRd=true;roads.addTo(map);
+const lim=L.geoJSON(null,{style:{color:'#ffffff',weight:3,opacity:1,fill:false,dashArray:'7 5'},interactive:false}).addTo(map);
+const limHalo=L.geoJSON(null,{style:{color:'#0e1b2b',weight:6,opacity:.55,fill:false},interactive:false}).addTo(map);
+function drawStats(){
+  const st=city==='all'?D.stats:D.cities[city],tt=Object.values(st).reduce((a,b)=>a+b,0),P=k=>100*(st[k]||0)/tt;
+  document.getElementById('tabs').innerHTML=['all','Moncton','Dieppe','Riverview'].map(v=>`<button data-city="${v}" aria-pressed="${city===v}">${v==='all'?t('gm'):v}</button>`).join('');
+  document.getElementById('hbt').textContent=`${t('hbt')} · ${city==='all'?t('gm'):city} (${nf(tt,0)} km²)`;
+  const big=codes.filter(k=>P(k)>=1).sort((a,b)=>P(b)-P(a)),small=codes.filter(k=>st[k]&&P(k)<1),mx=P(big[0]);
+  document.getElementById('hb').innerHTML=big.map(k=>`<span>LCZ ${L_[k]} · ${N[lang][k]}</span><div class="t" title="${nf(st[k],2)} km²" style="width:${100*P(k)/mx}%;background:${rgb(k)};outline:1px solid #0001"></div><span class="v">${pc(P(k))}</span>`).join('');
+  document.getElementById('other').textContent=small.length?t('other')(small.map(k=>L_[k]).join(', '),pc(small.reduce((a,k)=>a+P(k),0))):'';
+  const bu=codes.filter(k=>k<=10).reduce((a,k)=>a+(st[k]||0),0),wa=st[17]||0,ba=(st[15]||0)+(st[16]||0),ve=tt-bu-wa-ba;
+  document.getElementById('split').innerHTML=[[t('built'),bu,'#d2511c'],[t('nat'),ve,'#2f7d32'],[t('bare'),ba,'#3b3b3b'],[t('water'),wa,'#4a5fd6']].map(([n,v,c])=>`<div style="flex:${Math.max(v,tt*.12)};background:${c}"><b>${pc(Math.round(100*v/tt))}</b>${n}</div>`).join('');
+}
+const cityF={};let city='all',mask=null;
+function rings(f){const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.coordinates;return P.map(p=>p[0].map(([x,y])=>[y,x]))}
+function pickCity(c,scroll){city=c;if(mask){map.removeLayer(mask);mask=null}if(c==='all'){map.flyToBounds(bounds,{padding:[10,10],duration:.8})}else if(cityF[c]){const w=[[-89,-179],[-89,179],[89,179],[89,-179]];mask=L.polygon([w,...rings(cityF[c])],{stroke:false,fillColor:'#0c2a4a',fillOpacity:.6,interactive:false}).addTo(map);map.flyToBounds(L.geoJSON(cityF[c]).getBounds(),{padding:[20,20],duration:.8})}renderLeg();drawStats();if(scroll)document.getElementById('map').scrollIntoView({behavior:'smooth',block:'start'})}
+fetch('limites.geojson').then(r=>r.json()).then(g=>{limHalo.addData(g);lim.addData(g);limHalo.bringToFront();lim.bringToFront();g.features.forEach(f=>{cityF[f.properties.COMM_NAME]=f;const c=L.geoJSON(f).getBounds().getCenter();L.marker(c,{icon:L.divIcon({className:'cityl',html:f.properties.COMM_NAME,iconSize:null}),interactive:false}).addTo(cityL)})}).catch(()=>{});
+const cityL=L.layerGroup().addTo(map);const off=new Set();
+function setBg(v){bg=v;[s2,esri,streets].forEach(l=>map.hasLayer(l)&&map.removeLayer(l));if(v==='sat'){s2.addTo(map);esri.addTo(map);esri.setZIndex(2)}if(v==='str')streets.addTo(map);renderLeg()}
+function renderLeg(){
+  const cs=city!=='all'&&D.cities[city]?(()=>{const st=D.cities[city],tt=Object.values(st).reduce((a,b)=>a+b,0),bu=Object.entries(st).filter(([k])=>+k<=10).reduce((a,[,v])=>a+v,0);return `<small>${nf(tt,0)} km² · ${t('built')} ${pc(100*bu/tt)} · LCZ A ${pc(100*(st[11]||0)/tt)}</small>`})():'';
+  legEl.innerHTML=`<h4>${t('city')}</h4><div class="seg seg4">${['all','Moncton','Dieppe','Riverview'].map(v=>`<button data-city="${v}" aria-pressed="${city===v}">${v==='all'?t('all'):v}</button>`).join('')}</div>${cs}<h4>${t('bg')}</h4><div class="seg">${['sat','str','none'].map(v=>`<button data-bg="${v}" aria-pressed="${bg===v}">${t(v==='sat'?'sat':v==='str'?'str':'none')}</button>`).join('')}</div>
+  <label><input type="checkbox" id="rdck" ${showRd?'checked':''}> ${t('roads')}</label><label><input type="checkbox" id="limck" ${showLim?'checked':''}> ${t('lim')}</label><label><input type="checkbox" id="labck" ${showLab?'checked':''}> ${t('lab')}</label>
+  <label style="display:block">${t('op')} <input type="range" id="opr" min="0" max="100" value="${op}" aria-label="${t('op')}"></label>
+  <small class="warn" id="tilewarn" ${tileFail?'':'hidden'}>${t('tileerr')}</small>
+  <h4>${t('zones')}</h4>${codes.map(k=>`<button class="ck${off.has(k)?' off':''}" data-k="${k}" aria-pressed="${!off.has(k)}"><i style="background:${rgb(k)}"></i>${L_[k]} · ${N[lang][k]}</button>`).join('')}<small>${t('hide')}</small>`;
+}
+legEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.city){pickCity(b.dataset.city);return}if(b.dataset.bg){setBg(b.dataset.bg);return}const k=+b.dataset.k;off.has(k)?off.delete(k):off.add(k);b.classList.toggle('off',off.has(k));b.setAttribute('aria-pressed',!off.has(k));redraw()});
+legEl.addEventListener('input',e=>{if(e.target.id==='opr'){op=+e.target.value;lcz.setOpacity(op/100)}});
+legEl.addEventListener('change',e=>{if(e.target.id==='rdck'){showRd=e.target.checked;showRd?roads.addTo(map):map.removeLayer(roads)}if(e.target.id==='limck'){showLim=e.target.checked;[lim,limHalo,cityL].forEach(l=>showLim?l.addTo(map):map.removeLayer(l))}if(e.target.id==='labck'){showLab=e.target.checked;showLab?labels.addTo(map):map.removeLayer(labels)}});
+const img=new Image();const cv=document.createElement('canvas');let cx,base;
+const key=(r,g,b)=>codes.find(k=>C[k][0]==r&&C[k][1]==g&&C[k][2]==b);
+img.onload=()=>{cv.width=img.width;cv.height=img.height;cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0);base=cx.getImageData(0,0,cv.width,cv.height)};img.src='lcz.png';
+function redraw(){if(!base)return;const d=new ImageData(new Uint8ClampedArray(base.data),base.width,base.height),a=d.data;if(off.size)for(let i=0;i<a.length;i+=4){if(a[i+3]&&off.has(key(a[i],a[i+1],a[i+2])))a[i+3]=0}cx.putImageData(d,0,0);lcz.setUrl(off.size?cv.toDataURL():'lcz.png')}
+map.on('mousemove',e=>{if(!base)return;const z=map.getZoom(),nw=map.project(bounds.getNorthWest(),z),se=map.project(bounds.getSouthEast(),z),p=map.project(e.latlng,z);const x=Math.floor((p.x-nw.x)/(se.x-nw.x)*base.width),y=Math.floor((p.y-nw.y)/(se.y-nw.y)*base.height);let k=null;if(x>=0&&y>=0&&x<base.width&&y<base.height){const i=(y*base.width+x)*4;if(base.data[i+3])k=key(base.data[i],base.data[i+1],base.data[i+2])}rdEl.innerHTML=k?`<b>LCZ ${L_[k]}</b> · ${N[lang][k]}`:t('out')});
+map.on('mouseout',()=>{rdEl.textContent=t('hover')});
+map.once('focus',()=>map.scrollWheelZoom.enable());
+setBg('sat');
+// page
+function render(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i]').forEach(el=>el.textContent=t(el.dataset.i));
+  document.getElementById('map').setAttribute('aria-label',t('maplabel'));
+  document.getElementById('l-fr').setAttribute('aria-pressed',lang==='fr');document.getElementById('l-en').setAttribute('aria-pressed',lang==='en');
+  document.getElementById('kpis').innerHTML=[[Math.round(tot)+' km²',t('k1')],[pc(pct(built)),t('k2')],['50 m',t('k3')]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  document.getElementById('propTitle').textContent=t('prop')(Math.round(pct(D.stats[11])),Math.round(pct(built)));
+  drawStats();
+  document.getElementById('cards').innerHTML=Object.keys(N.fr).map(Number).map(k=>{const v=D.stats[k];return `<div class="card${v?'':' abs'}"><img src="cls/${L_[k]}.jpg" alt="" loading="lazy"><div class="in"><h3>LCZ ${L_[k]} · ${N[lang][k]}</h3><p>${T[lang][k]}</p><div class="pc">${v?(pct(v)<0.1?t('lt'):nf(pct(v)))+t('ofgm'):t('absent')}</div></div></div>`}).join('');
+  sealEl.innerHTML=`<img src="logo-branco.png" alt="LABOGECC"><div><b>${t('seal')}</b><span>${t('seals')}</span></div>`;
+  rdEl.textContent=t('hover');renderLeg();
+}
+function setLang(l){lang=l;try{localStorage.setItem('lcz-lang',l)}catch(e){}render()}
+document.getElementById('l-fr').onclick=()=>setLang('fr');document.getElementById('l-en').onclick=()=>setLang('en');
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-city]');if(b)pickCity(b.dataset.city)});
+render();
+}
+</script>
+
+</body>
+</html>
