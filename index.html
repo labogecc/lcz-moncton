@@ -975,7 +975,7 @@ function render(){
   document.getElementById('kpis').innerHTML=[[Math.round(tot)+' km²',t('k1')],[pc(pct(built)),t('k2')],['50 m',t('k3')]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
   document.getElementById('propTitle').textContent=t('prop')(Math.round(pct(D.stats[11])),Math.round(pct(built)));
   drawStats();
-  document.getElementById('cards').innerHTML=Object.keys(N.fr).map(Number).map(k=>{const v=D.stats[k];return `<div class="card${v?'':' abs'}"><img src="cls/${L_[k]}.jpg" alt="" loading="lazy"><div class="in"><h3>LCZ ${L_[k]} · ${N[lang][k]}</h3><p>${T[lang][k]}</p><div class="pc">${v?(pct(v)<0.1?t('lt'):nf(pct(v)))+t('ofgm'):t('absent')}</div></div></div>`}).join('');
+  document.getElementById('cards').innerHTML=Object.keys(N.fr).map(Number).map(k=>{const v=D.stats[k];return `<div class="card${v?'':' abs'}"><img src="cls/${L_[k]}.jpg?v=2" alt="" loading="lazy"><div class="in"><h3>LCZ ${L_[k]} · ${N[lang][k]}</h3><p>${T[lang][k]}</p><div class="pc">${v?(pct(v)<0.1?t('lt'):nf(pct(v)))+t('ofgm'):t('absent')}</div></div></div>`}).join('');
   sealEl.innerHTML=`<img src="logo-branco.png" alt="LABOGECC"><div><b>${t('seal')}</b><span>${t('seals')}</span></div>`;
   rdEl.textContent=t('hover');renderLeg();
 }
