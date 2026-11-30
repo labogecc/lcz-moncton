@@ -702,15 +702,17 @@ h1,h2,h3{font-family:Montserrat,Inter,sans-serif;letter-spacing:-.02em;line-heig
 .kpis div{padding:12px 8px 0 0}
 .kpis b{display:block;font:700 clamp(24px,3vw,34px)/1.1 Montserrat,sans-serif;white-space:nowrap}
 .kpis span{font-size:13px;color:#c5d7ea}
-.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;background:var(--plate)}
-#map{height:min(80svh,760px);min-height:460px;background:var(--plate)}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;background:var(--plate);max-width:1500px;margin:0 auto}
+#map{aspect-ratio:1557/1121;width:100%;background:var(--plate)}
+.pwrap{position:relative;min-height:300px}
+.pwrap>.leg{position:absolute;inset:0}
 .leaflet-container{font:14px/1.4 Inter,sans-serif;background:var(--plate)}
 .box{background:#fffffff2;border-radius:10px;box-shadow:0 1px 4px #0003;color:#0e1b2b}
 .seal{display:flex;gap:10px;align-items:center;max-width:320px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000a}
 .seal img{width:84px;height:84px;filter:drop-shadow(0 1px 3px #000c)}
 .seal b{font:800 16px/1.15 Montserrat,sans-serif;display:block}
 .seal span{font-size:12px;font-weight:600}
-.leg{padding:16px 18px;max-height:min(80svh,760px);overflow:auto;background:#f6f8fa;color:#0e1b2b;border-left:1px solid #d5dde5}
+.leg{padding:16px 18px;overflow:auto;background:#f6f8fa;color:#0e1b2b;border-left:1px solid #d5dde5}
 .leg .seg button{font-size:13px;padding:7px 2px}
 .leg .ck{font-size:14px;padding:3px 4px}
 .leg label{font-size:14px}
@@ -787,7 +789,7 @@ footer img{width:56px;flex:none}
 .lede{max-width:none}
 .sub p{max-width:none}
 footer .wrap>div{flex:1}
-@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}.leg{border-left:0;border-top:1px solid #d5dde5;max-height:none}#map{height:70svh;min-height:380px}}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}.pwrap>.leg{position:static;border-left:0;border-top:1px solid #d5dde5}}
 @media(max-width:760px){.top .in{width:min(100%,520px)}.top{background-position:center;box-shadow:inset 0 0 0 999px #00264d66}.sub .wrap,.two,.intro{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr);gap:6px}.seal img{width:56px;height:56px}.seal{max-width:200px}.seal span{display:none}}
 </style>
 
@@ -800,7 +802,7 @@ footer .wrap>div{flex:1}
   <div class="kpis" id="kpis"></div>
 </div></section>
 
-<section class="mapwrap"><div id="map" role="img" data-ia="maplabel"></div><aside class="leg" id="panel"></aside></section>
+<section class="mapwrap"><div id="map" role="img" data-ia="maplabel"></div><div class="pwrap"><aside class="leg" id="panel"></aside></div></section>
 
 <section class="band sec" style="padding-bottom:0"><div class="wrap dl">
   <a class="btn" id="dlpng" href="LCZ_Grand_Moncton_LABOGECC.png" download><span aria-hidden="true">↓</span> <b data-i="dlpng"></b></a>
@@ -871,9 +873,9 @@ const pct=v=>100*v/tot;
 const nf=(v,d=1)=>v.toLocaleString(lang==='fr'?'fr-CA':'en-CA',{maximumFractionDigits:d});
 const pc=v=>lang==='fr'?nf(v)+' %':nf(v)+'%';
 // map
-const map=L.map('map',{zoomSnap:.25,scrollWheelZoom:false});
+const map=L.map('map',{zoomSnap:0,zoomDelta:.5,scrollWheelZoom:false});
 const bounds=L.latLngBounds(D.bounds);
-const cover=()=>Math.ceil(map.getBoundsZoom(bounds,true)*4)/4;
+const cover=()=>map.getBoundsZoom(bounds,true);
 map.setMaxBounds(bounds);map.options.maxBoundsViscosity=1;map.setMinZoom(cover());map.setView(bounds.getCenter(),cover());
 new ResizeObserver(()=>{map.invalidateSize();const z=cover();map.setMinZoom(z);if(map.getZoom()<z)map.setView(map.getCenter(),z)}).observe(document.getElementById('map'));
 const s2=L.imageOverlay('s2_bg.jpg',bounds,{interactive:false,zIndex:1}).addTo(map);
